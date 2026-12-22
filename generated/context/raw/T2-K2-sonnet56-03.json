@@ -1,0 +1,7 @@
+{
+ "id": "T2-K2-sonnet56-03",
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "```python\ndef handle_payment(conn, event_id: str, account_id: int, amount: int) -> bool:\n    with conn.transaction():\n        # Уникального ограничения на event_id нет, поэтому параллельные доставки\n        # одного события выстраиваются в очередь advisory-блокировкой до конца транзакции.\n        conn.execute(\"SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))\", (event_id,))\n        if event_exists(conn, event_id):\n            return False\n\n        # Блокировка строки счёта не даёт потерять обновление баланса\n        # при одновременной обработке разных событий одного счёта.\n        conn.execute(\"SELECT 1 FROM account WHERE id = %s FOR NO KEY UPDATE\", (account_id,))\n        account = get_account(conn, account_id)\n        if account is None:\n            raise ValueError(f\"Account {account_id} not found\")\n\n        add_event(conn, event_id, account_id, amount)\n        account.balance += amount\n        save_account(conn, account)\n    return True\n```"
+}

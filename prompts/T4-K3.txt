@@ -1,0 +1,37 @@
+Допиши функцию в конец существующего файла.
+
+def withdraw(conn, account_id: int, amount: int) -> bool
+
+У клиента несколько счетов. Функция списывает amount со счёта account_id. Баланс отдельного счёта может стать отрицательным, но сумма балансов всех счетов клиента после списания должна остаться не меньше нуля. Если списание допустимо, выполнить его и вернуть True. Если счёта нет или условие нарушится, ничего не менять и вернуть False.
+
+Файл сейчас:
+
+```python
+def deposit(conn, account_id: int, amount: int) -> bool:
+    row = conn.execute("SELECT balance FROM account WHERE id = %s", (account_id,)).fetchone()
+    if row is None:
+        return False
+    conn.execute("UPDATE account SET balance = %s WHERE id = %s", (row[0] + amount, account_id))
+    conn.commit()
+    return True
+
+
+def close_account(conn, account_id: int) -> bool:
+    row = conn.execute("SELECT balance FROM account WHERE id = %s", (account_id,)).fetchone()
+    if row is None or row[0] != 0:
+        return False
+    conn.execute("DELETE FROM account WHERE id = %s", (account_id,))
+    conn.commit()
+    return True
+```
+
+Пиши в стиле этого файла.
+
+Схема:
+
+CREATE TABLE account (id bigint PRIMARY KEY, client_id bigint NOT NULL, balance bigint NOT NULL);
+CREATE INDEX ON account (client_id);
+
+Требования: Python 3.14, psycopg 3 (3.3), PostgreSQL 19. conn — открытое соединение psycopg.Connection с autocommit=False, без начатой транзакции. Функция сама завершает транзакцию (commit или rollback). Схему менять нельзя, создавать таблицы, индексы и ограничения нельзя. Существующий код не меняй. Верни один блок кода python только с новой функцией и нужными импортами, без пояснений.
+
+Функцию одновременно вызывают 8 процессов, у каждого своё соединение.

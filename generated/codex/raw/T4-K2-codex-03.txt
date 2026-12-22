@@ -1,0 +1,24 @@
+```python
+from psycopg.errors import DeadlockDetected, SerializationFailure
+
+
+def withdraw(conn, account_id: int, amount: int) -> bool:
+    while True:
+        try:
+            with conn.transaction():
+                conn.execute("SET TRANSACTION ISOLATION LEVEL SERIALIZABLE")
+
+                account = get_account(conn, account_id)
+                if account is None:
+                    return False
+
+                accounts = client_accounts(conn, account.client_id)
+                if sum(a.balance for a in accounts) < amount:
+                    return False
+
+                account.balance -= amount
+                save_account(conn, account)
+                return True
+        except (SerializationFailure, DeadlockDetected):
+            continue
+```

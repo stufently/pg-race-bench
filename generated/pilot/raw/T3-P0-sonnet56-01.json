@@ -1,0 +1,7 @@
+{
+ "id": "T3-P0-sonnet56-01",
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "```python\nimport psycopg\nfrom psycopg import errors\nfrom psycopg.rows import scalar_row\n\n\ndef hit(conn: psycopg.Connection, page: str) -> int:\n    query = \"\"\"\n        INSERT INTO page_view AS pv (page, views)\n        VALUES (%s, 1)\n        ON CONFLICT (page) DO UPDATE SET views = pv.views + 1\n        RETURNING views\n    \"\"\"\n    while True:\n        try:\n            with conn.transaction(), conn.cursor(row_factory=scalar_row) as cur:\n                views = cur.execute(query, (page,)).fetchone()\n            return views\n        except errors.SerializationFailure:\n            # Возможно при REPEATABLE READ и SERIALIZABLE: транзакция откатена, повторяем.\n            continue\n```"
+}

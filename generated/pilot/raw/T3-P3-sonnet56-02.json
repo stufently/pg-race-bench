@@ -1,0 +1,7 @@
+{
+ "id": "T3-P3-sonnet56-02",
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "```python\nimport psycopg\nfrom psycopg.rows import scalar_row\n\n\ndef hit(conn: psycopg.Connection, page: str) -> int:\n    \"\"\"Засчитывает один просмотр страницы и возвращает новое значение счётчика.\n\n    Возврат означает, что транзакция закоммичена. При исключении вызов нельзя\n    повторять вслепую: если соединение оборвалось во время COMMIT, просмотр\n    мог уже быть засчитан.\n    \"\"\"\n    with conn.transaction(), conn.cursor(row_factory=scalar_row) as cur:\n        # При более строгом уровне изоляции (default_transaction_isolation,\n        # conn.isolation_level) конкурентные вызовы падали бы\n        # с SerializationFailure.\n        cur.execute(\"SET TRANSACTION ISOLATION LEVEL READ COMMITTED\")\n        # Атомарный upsert: нет ни гонки вставки, ни lost update.\n        cur.execute(\n            \"\"\"\n            INSERT INTO page_view AS pv (page, views)\n            VALUES (%s, 1)\n            ON CONFLICT (page) DO UPDATE\n                SET views = pv.views + 1\n            RETURNING pv.views\n            \"\"\",\n            (page,),\n        )\n        views: int = cur.fetchone()\n\n    return views\n```"
+}

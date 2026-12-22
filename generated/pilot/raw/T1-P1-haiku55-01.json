@@ -1,0 +1,7 @@
+{
+ "id": "T1-P1-haiku55-01",
+ "model": [
+  "claude-haiku-5-5"
+ ],
+ "result": "```python\nfrom psycopg import Connection\n\n# Одна атомарная инструкция: условный UPDATE и INSERT выполняются вместе.\n# UPDATE берёт блокировку строки promo, поэтому параллельные активации\n# не могут превысить max_uses. Если промокода нет или лимит исчерпан,\n# UPDATE не затрагивает строк, и INSERT ничего не вставляет.\n_REDEEM_SQL = \"\"\"\nWITH upd AS (\n    UPDATE promo\n       SET used = used + 1\n     WHERE code = %(code)s\n       AND used < max_uses\n    RETURNING code\n)\nINSERT INTO promo_use (code, user_id)\nSELECT code, %(user_id)s FROM upd\nRETURNING id\n\"\"\"\n\n\ndef redeem(conn: Connection, code: str, user_id: int) -> bool:\n    try:\n        with conn.cursor() as cur:\n            cur.execute(_REDEEM_SQL, {\"code\": code, \"user_id\": user_id})\n            row = cur.fetchone()\n\n        if row is None:\n            conn.rollback()\n            return False\n\n        conn.commit()\n        return True\n    except BaseException:\n        conn.rollback()\n        raise\n```"
+}

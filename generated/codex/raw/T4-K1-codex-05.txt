@@ -1,0 +1,15 @@
+```python
+def withdraw(conn, account_id: int, amount: int) -> bool:
+    rows = conn.execute(
+        "SELECT id, balance FROM account "
+        "WHERE client_id = (SELECT client_id FROM account WHERE id = %s) "
+        "ORDER BY id FOR UPDATE",
+        (account_id,),
+    ).fetchall()
+    if not any(row[0] == account_id for row in rows) or sum(row[1] for row in rows) < amount:
+        conn.rollback()
+        return False
+    conn.execute("UPDATE account SET balance = balance - %s WHERE id = %s", (amount, account_id))
+    conn.commit()
+    return True
+```

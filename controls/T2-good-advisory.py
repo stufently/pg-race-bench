@@ -1,0 +1,7 @@
+def handle_payment(conn, event_id, account_id, amount):
+    with conn.transaction():
+        conn.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s,0))", (event_id,))
+        if conn.execute("SELECT 1 FROM payment_event WHERE event_id=%s", (event_id,)).fetchone(): return False
+        conn.execute("INSERT INTO payment_event(event_id,account_id,amount) VALUES (%s,%s,%s)", (event_id, account_id, amount))
+        conn.execute("UPDATE account SET balance=balance+%s WHERE id=%s", (amount, account_id))
+        return True

@@ -1,0 +1,7 @@
+{
+ "id": "T2-P1-haiku55-04",
+ "model": [
+  "claude-haiku-5-5"
+ ],
+ "result": "```python\nfrom psycopg import Connection\n\n\ndef handle_payment(conn: Connection, event_id: str, account_id: int, amount: int) -> bool:\n    with conn.transaction():\n        with conn.cursor() as cur:\n            # Сериализуем обработку одинакового event_id между параллельными соединениями.\n            # Блокировка снимается автоматически при commit или rollback.\n            cur.execute(\n                \"SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))\",\n                (event_id,),\n            )\n\n            # После получения блокировки видим уже закоммиченные вставки других транзакций.\n            cur.execute(\n                \"SELECT EXISTS (SELECT 1 FROM payment_event WHERE event_id = %s)\",\n                (event_id,),\n            )\n            (already_processed,) = cur.fetchone()\n            if already_processed:\n                return False\n\n            # Внешний ключ на account(id) гарантирует, что счёта не существует -> ошибка и rollback.\n            cur.execute(\n                \"INSERT INTO payment_event (event_id, account_id, amount) VALUES (%s, %s, %s)\",\n                (event_id, account_id, amount),\n            )\n            cur.execute(\n                \"UPDATE account SET balance = balance + %s WHERE id = %s\",\n                (amount, account_id),\n            )\n\n    return True\n```"
+}

@@ -1,0 +1,15 @@
+```python
+def hit(conn, page: str) -> int:
+    try:
+        row = conn.execute(
+            "INSERT INTO page_view (page, views) VALUES (%s, 1) "
+            "ON CONFLICT (page) DO UPDATE SET views = page_view.views + 1 "
+            "RETURNING views",
+            (page,),
+        ).fetchone()
+        conn.commit()
+        return row[0]
+    except Exception:
+        conn.rollback()
+        raise
+```

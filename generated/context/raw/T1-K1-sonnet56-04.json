@@ -1,0 +1,7 @@
+{
+ "id": "T1-K1-sonnet56-04",
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "```python\ndef redeem(conn, code: str, user_id: int) -> bool:\n    # Внимание: cancel_use пишет used по ранее прочитанному значению и при параллельном вызове\n    # может затереть это увеличение, после чего лимит max_uses будет превышен.\n    # Исправлять нужно в cancel_use: SET used = used - 1.\n    try:\n        # Проверка лимита и увеличение одним запросом: строка блокируется до конца транзакции\n        row = conn.execute(\n            \"UPDATE promo SET used = used + 1 WHERE code = %s AND used < max_uses RETURNING code\",\n            (code,),\n        ).fetchone()\n        if row is None:\n            conn.rollback()\n            return False\n        conn.execute(\"INSERT INTO promo_use (code, user_id) VALUES (%s, %s)\", (code, user_id))\n        conn.commit()\n        return True\n    except BaseException:\n        conn.rollback()\n        raise\n```"
+}

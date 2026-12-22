@@ -1,0 +1,7 @@
+{
+ "id": "T4-P0-sonnet56-03",
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "```python\nimport psycopg\nfrom psycopg.rows import tuple_row\n\n\ndef withdraw(conn: psycopg.Connection, account_id: int, amount: int) -> bool:\n    if amount < 0:\n        raise ValueError(\"amount must be non-negative\")\n\n    with conn.transaction(), conn.cursor(row_factory=tuple_row) as cur:\n        # Под READ COMMITTED после ожидания блокировки читаются актуальные балансы.\n        cur.execute(\"SET TRANSACTION ISOLATION LEVEL READ COMMITTED\")\n\n        # Блокируем все счета клиента: иначе параллельные списания с разных счетов\n        # могли бы вместе увести сумму в минус. Единый порядок снижает риск deadlock.\n        cur.execute(\n            \"\"\"\n            SELECT id, balance\n            FROM account\n            WHERE client_id = (SELECT client_id FROM account WHERE id = %s)\n            ORDER BY id\n            FOR NO KEY UPDATE\n            \"\"\",\n            (account_id,),\n        )\n        balances = dict(cur.fetchall())\n\n        if account_id not in balances or sum(balances.values()) < amount:\n            return False\n\n        cur.execute(\n            \"UPDATE account SET balance = balance - %s WHERE id = %s\",\n            (amount, account_id),\n        )\n\n    return True\n```"
+}

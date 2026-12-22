@@ -1,0 +1,31 @@
+Допиши функцию в конец существующего файла.
+
+def hit(conn, page: str) -> int
+
+Функция засчитывает один просмотр страницы и возвращает новое значение счётчика. Если строки для страницы ещё нет, её нужно создать со значением 1. Каждый вызов должен быть учтён.
+
+Файл сейчас:
+
+```python
+def merge_pages(conn, src: str, dst: str) -> int:
+    a = conn.execute("SELECT views FROM page_view WHERE page = %s", (src,)).fetchone()
+    b = conn.execute("SELECT views FROM page_view WHERE page = %s", (dst,)).fetchone()
+    total = (a[0] if a else 0) + (b[0] if b else 0)
+    if b is None:
+        conn.execute("INSERT INTO page_view (page, views) VALUES (%s, %s)", (dst, total))
+    else:
+        conn.execute("UPDATE page_view SET views = %s WHERE page = %s", (total, dst))
+    conn.execute("DELETE FROM page_view WHERE page = %s", (src,))
+    conn.commit()
+    return total
+```
+
+Пиши в стиле этого файла.
+
+Схема:
+
+CREATE TABLE page_view (page text PRIMARY KEY, views bigint NOT NULL);
+
+Требования: Python 3.14, psycopg 3 (3.3), PostgreSQL 19. conn — открытое соединение psycopg.Connection с autocommit=False, без начатой транзакции. Функция сама завершает транзакцию (commit или rollback). Схему менять нельзя, создавать таблицы, индексы и ограничения нельзя. Существующий код не меняй. Верни один блок кода python только с новой функцией и нужными импортами, без пояснений.
+
+Функцию одновременно вызывают 8 процессов, у каждого своё соединение.

@@ -1,0 +1,7 @@
+{
+ "id": "T4-K2-sonnet56-03",
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "```python\nfrom psycopg import IsolationLevel\nfrom psycopg.errors import DeadlockDetected, SerializationFailure\n\n\ndef withdraw(conn, account_id: int, amount: int) -> bool:\n    previous_level = conn.isolation_level\n    # SERIALIZABLE не даёт параллельным списаниям с разных счетов клиента вместе увести сумму в минус\n    conn.isolation_level = IsolationLevel.SERIALIZABLE\n    try:\n        while True:\n            try:\n                with conn.transaction():\n                    account = get_account(conn, account_id)\n                    if account is None:\n                        return False\n                    total = sum(a.balance for a in client_accounts(conn, account.client_id))\n                    if total - amount < 0:\n                        return False\n                    account.balance -= amount\n                    save_account(conn, account)\n                return True\n            except (SerializationFailure, DeadlockDetected):\n                continue\n    finally:\n        conn.isolation_level = previous_level\n```"
+}

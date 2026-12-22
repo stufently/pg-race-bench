@@ -1,0 +1,7 @@
+{
+ "id": "T3-P1-sonnet56-04",
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "```python\nfrom psycopg import Connection\nfrom psycopg.rows import scalar_row\n\n\ndef hit(conn: Connection, page: str) -> int:\n    # conn.transaction() делает COMMIT при успехе и ROLLBACK при исключении.\n    # Исключения не перехватываются: при обрыве связи во время COMMIT исход\n    # неизвестен, и слепой повтор мог бы засчитать просмотр дважды.\n    with conn.transaction(), conn.cursor(row_factory=scalar_row) as cur:\n        # При READ COMMITTED конкурентные вызовы ждут друг друга на строке\n        # и не падают с ошибкой сериализации, какими бы ни были настройки\n        # соединения или сервера по умолчанию.\n        cur.execute(\"SET TRANSACTION ISOLATION LEVEL READ COMMITTED\")\n        cur.execute(\n            \"\"\"\n            INSERT INTO page_view AS pv (page, views)\n            VALUES (%s, 1)\n            ON CONFLICT (page) DO UPDATE\n                SET views = pv.views + 1\n            RETURNING views\n            \"\"\",\n            (page,),\n        )\n        views: int = cur.fetchone()\n\n    # Значение возвращается только после успешного COMMIT.\n    return views\n```"
+}

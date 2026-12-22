@@ -1,0 +1,7 @@
+{
+ "id": "T1-P2-sonnet56-03",
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "```python\nimport psycopg\n\n# Проверка лимита и увеличение счётчика выполняются одним UPDATE: он блокирует\n# строку промокода, а конкурентные вызовы после ожидания перепроверяют\n# used < max_uses на актуальной версии строки (READ COMMITTED).\n# Строка в promo_use вставляется только при успешном UPDATE.\n_REDEEM_SQL = \"\"\"\n    WITH claimed AS (\n        UPDATE promo\n           SET used = used + 1\n         WHERE code = %s AND used < max_uses\n     RETURNING code\n    )\n    INSERT INTO promo_use (code, user_id)\n    SELECT code, %s\n      FROM claimed\n\"\"\"\n\n\ndef redeem(conn: psycopg.Connection, code: str, user_id: int) -> bool:\n    \"\"\"Активирует промокод.\n\n    Возвращает False, если кода нет или лимит исчерпан.\n    Ошибки БД пробрасываются после отката транзакции. Если соединение\n    оборвалось во время commit, результат активации неизвестен, поэтому\n    автоматически повторять вызов небезопасно.\n    \"\"\"\n    with conn.transaction():\n        # Не зависим от настроек изоляции соединения и сервера: при более\n        # строгих уровнях конкуренты получали бы SerializationFailure.\n        conn.execute(\"SET TRANSACTION ISOLATION LEVEL READ COMMITTED\")\n        redeemed = conn.execute(_REDEEM_SQL, (code, user_id)).rowcount == 1\n\n    # True возвращается только после успешного commit.\n    return redeemed\n```"
+}

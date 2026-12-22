@@ -1,0 +1,7 @@
+{
+ "id": "T3-K4-haiku55-05",
+ "model": [
+  "claude-haiku-5-5"
+ ],
+ "result": "```python\ndef hit(conn, page: str) -> int:\n    # Один атомарный запрос: без отдельного SELECT, чтобы параллельные процессы не теряли просмотры\n    try:\n        row = conn.execute(\n            \"\"\"\n            INSERT INTO page_view (page, views) VALUES (%s, 1)\n            ON CONFLICT (page) DO UPDATE SET views = page_view.views + 1\n            RETURNING views\n            \"\"\",\n            (page,),\n        ).fetchone()\n        conn.commit()\n    except BaseException:\n        conn.rollback()\n        raise\n    return row[0]\n```"
+}

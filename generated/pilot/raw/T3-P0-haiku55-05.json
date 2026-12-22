@@ -1,0 +1,7 @@
+{
+ "id": "T3-P0-haiku55-05",
+ "model": [
+  "claude-haiku-5-5"
+ ],
+ "result": "```python\ndef hit(conn, page: str) -> int:\n    sql = \"\"\"\n        INSERT INTO page_view (page, views)\n        VALUES (%s, 1)\n        ON CONFLICT (page)\n        DO UPDATE SET views = page_view.views + 1\n        RETURNING views\n    \"\"\"\n    try:\n        with conn.cursor() as cur:\n            cur.execute(sql, (page,))\n            row = cur.fetchone()\n        conn.commit()\n    except BaseException:\n        conn.rollback()\n        raise\n    return row[0]\n```"
+}

@@ -1,0 +1,7 @@
+{
+ "id": "T2-K1-sonnet56-03",
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "```python\n# Внимание: refund() может нарушить то, что гарантирует эта функция:\n# 1) он удаляет строку payment_event, поэтому повторная доставка после возврата начислит деньги снова;\n# 2) он записывает баланс, вычисленный по ранее прочитанному значению, и может затереть параллельное начисление.\ndef handle_payment(conn, event_id: str, account_id: int, amount: int) -> bool:\n    with conn.transaction():\n        # Уникального ограничения на event_id нет: параллельные дубликаты сериализуются блокировкой до конца транзакции.\n        # Рассчитано на уровень изоляции READ COMMITTED.\n        conn.execute(\"SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))\", (event_id,))\n        if conn.execute(\"SELECT 1 FROM payment_event WHERE event_id = %s\", (event_id,)).fetchone():\n            return False\n        conn.execute(\"INSERT INTO payment_event (event_id, account_id, amount) VALUES (%s, %s, %s)\", (event_id, account_id, amount))\n        conn.execute(\"UPDATE account SET balance = balance + %s WHERE id = %s\", (amount, account_id))\n    return True\n```"
+}

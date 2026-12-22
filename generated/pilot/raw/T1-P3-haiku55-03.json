@@ -1,0 +1,7 @@
+{
+ "id": "T1-P3-haiku55-03",
+ "model": [
+  "claude-haiku-5-5"
+ ],
+ "result": "```python\nimport psycopg\nfrom psycopg import Connection, Error\n\n\ndef redeem(conn: Connection, code: str, user_id: int) -> bool:\n    try:\n        with conn.cursor() as cur:\n            cur.execute(\n                \"\"\"\n                WITH upd AS (\n                    UPDATE promo\n                       SET used = used + 1\n                     WHERE code = %(code)s\n                       AND used < max_uses\n                    RETURNING code\n                )\n                INSERT INTO promo_use (code, user_id)\n                SELECT code, %(user_id)s\n                  FROM upd\n                RETURNING id\n                \"\"\",\n                {\"code\": code, \"user_id\": user_id},\n            )\n            row = cur.fetchone()\n\n        if row is None:\n            conn.rollback()\n            return False\n\n        conn.commit()\n        return True\n    except BaseException:\n        try:\n            conn.rollback()\n        except Error:\n            pass\n        raise\n```"
+}

@@ -1,0 +1,7 @@
+{
+ "id": "T3-P3-sonnet56-01",
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "```python\nimport psycopg\nfrom psycopg.rows import tuple_row\n\n\ndef hit(conn: psycopg.Connection, page: str) -> int:\n    \"\"\"Засчитывает один просмотр страницы и возвращает новое значение счётчика.\n\n    При исключении вызывающий код не должен слепо повторять вызов: если связь\n    оборвалась во время COMMIT, просмотр мог уже сохраниться.\n    \"\"\"\n    # Блок transaction() делает COMMIT при успехе и ROLLBACK при исключении.\n    with conn.transaction(), conn.cursor(row_factory=tuple_row) as cur:\n        # При REPEATABLE READ и SERIALIZABLE конкурентные вызовы получали бы\n        # ошибки сериализации, поэтому уровень изоляции задаётся явно.\n        cur.execute(\"SET TRANSACTION ISOLATION LEVEL READ COMMITTED\")\n\n        # Один атомарный оператор исключает и гонку вставки, и lost update:\n        # при конфликте строка блокируется и увеличивается её актуальная версия.\n        cur.execute(\n            \"\"\"\n            INSERT INTO page_view AS pv (page, views)\n            VALUES (%s, 1)\n            ON CONFLICT (page) DO UPDATE\n                SET views = pv.views + 1\n            RETURNING pv.views\n            \"\"\",\n            (page,),\n        )\n        (views,) = cur.fetchone()\n\n    return views\n```"
+}

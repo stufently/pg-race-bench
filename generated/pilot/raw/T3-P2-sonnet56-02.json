@@ -1,0 +1,7 @@
+{
+ "id": "T3-P2-sonnet56-02",
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "```python\nimport psycopg\nfrom psycopg.rows import tuple_row\n\n_HIT_SQL = \"\"\"\n    INSERT INTO page_view AS pv (page, views)\n    VALUES (%s, 1)\n    ON CONFLICT (page) DO UPDATE\n        SET views = pv.views + 1\n    RETURNING pv.views\n\"\"\"\n\n\ndef hit(conn: psycopg.Connection, page: str) -> int:\n    # Commit при успешном выходе из блока, rollback при исключении.\n    with conn.transaction(), conn.cursor(row_factory=tuple_row) as cur:\n        # При более строгом уровне изоляции по умолчанию параллельные\n        # вызовы падали бы с ошибками сериализации.\n        cur.execute(\"SET TRANSACTION ISOLATION LEVEL READ COMMITTED\")\n        cur.execute(_HIT_SQL, (page,))\n        (views,) = cur.fetchone()\n\n    # Значение возвращается только после успешного commit.\n    return views\n```"
+}

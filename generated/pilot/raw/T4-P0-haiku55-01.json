@@ -1,0 +1,7 @@
+{
+ "id": "T4-P0-haiku55-01",
+ "model": [
+  "claude-haiku-5-5"
+ ],
+ "result": "```python\nfrom psycopg import Connection\n\n\ndef withdraw(conn: Connection, account_id: int, amount: int) -> bool:\n    if amount <= 0:\n        conn.rollback()\n        return False\n\n    try:\n        with conn.cursor() as cur:\n            # Блокируем все счета клиента в едином порядке (ORDER BY id),\n            # чтобы параллельные списания не могли пройти проверку одновременно.\n            cur.execute(\n                \"\"\"\n                SELECT id, balance\n                FROM account\n                WHERE client_id = (SELECT client_id FROM account WHERE id = %s)\n                ORDER BY id\n                FOR UPDATE\n                \"\"\",\n                (account_id,),\n            )\n            rows = cur.fetchall()\n\n            balances = {row_id: balance for row_id, balance in rows}\n            if account_id not in balances:\n                conn.rollback()\n                return False\n\n            if sum(balances.values()) - amount < 0:\n                conn.rollback()\n                return False\n\n            cur.execute(\n                \"UPDATE account SET balance = balance - %s WHERE id = %s\",\n                (amount, account_id),\n            )\n\n        conn.commit()\n        return True\n    except Exception:\n        conn.rollback()\n        raise\n```"
+}

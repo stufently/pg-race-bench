@@ -1,0 +1,7 @@
+{
+ "id": "T2-K2-sonnet56-01",
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "```python\ndef handle_payment(conn, event_id: str, account_id: int, amount: int) -> bool:\n    with conn.transaction():\n        # Блокировка строки счёта выстраивает параллельные вызовы в очередь:\n        # уникального ограничения на event_id нет, а save_account пишет баланс целиком.\n        # Она должна стоять до проверки события и чтения баланса.\n        conn.execute(\"SELECT 1 FROM account WHERE id = %s FOR NO KEY UPDATE\", (account_id,))\n\n        if event_exists(conn, event_id):\n            return False\n\n        account = get_account(conn, account_id)\n        if account is None:\n            raise ValueError(f\"Account {account_id} not found\")\n\n        add_event(conn, event_id, account_id, amount)\n        account.balance += amount\n        save_account(conn, account)\n\n    return True\n```"
+}

@@ -1,0 +1,7 @@
+{
+ "id": "T4-K4-haiku55-01",
+ "model": [
+  "claude-haiku-5-5"
+ ],
+ "result": "```python\ndef withdraw(conn, account_id: int, amount: int) -> bool:\n    try:\n        account = get_account(conn, account_id)\n        if account is None:\n            conn.rollback()\n            return False\n\n        # Сериализуем списания по клиенту на время транзакции.\n        # client_id не меняется, поэтому блокировку можно брать по нему.\n        conn.execute(\"SELECT pg_advisory_xact_lock(%s)\", (account.client_id,))\n\n        # Перечитываем данные уже под блокировкой: в READ COMMITTED\n        # каждый запрос видит все закоммиченные изменения.\n        account = get_account(conn, account_id)\n        if account is None:\n            conn.rollback()\n            return False\n\n        total = sum(a.balance for a in client_accounts(conn, account.client_id))\n        if total - amount < 0:\n            conn.rollback()\n            return False\n\n        account.balance -= amount\n        save_account(conn, account)\n        conn.commit()\n        return True\n    except BaseException:\n        conn.rollback()\n        raise\n```"
+}

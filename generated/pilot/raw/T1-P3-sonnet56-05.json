@@ -1,0 +1,7 @@
+{
+ "id": "T1-P3-sonnet56-05",
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "```python\nimport psycopg\n\n\ndef redeem(conn: psycopg.Connection, code: str, user_id: int) -> bool:\n    # conn.transaction() делает commit при успехе и rollback при любом исключении.\n    with conn.transaction():\n        # При REPEATABLE READ и SERIALIZABLE конкурентные активации падали бы\n        # с ошибкой сериализации, поэтому уровень изоляции задаётся явно.\n        conn.execute(\"SET TRANSACTION ISOLATION LEVEL READ COMMITTED\")\n\n        # Проверка лимита и увеличение счётчика выполняются одним оператором.\n        # UPDATE блокирует строку, а после ожидания блокировки PostgreSQL\n        # перепроверяет условие на новой версии строки, поэтому lost update\n        # и превышение лимита невозможны.\n        cur = conn.execute(\n            \"UPDATE promo SET used = used + 1 \"\n            \"WHERE code = %s AND used < max_uses\",\n            (code,),\n        )\n        if cur.rowcount != 1:\n            return False\n\n        conn.execute(\n            \"INSERT INTO promo_use (code, user_id) VALUES (%s, %s)\",\n            (code, user_id),\n        )\n\n    # True возвращается только после успешного commit.\n    return True\n```"
+}

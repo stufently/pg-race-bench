@@ -1,0 +1,7 @@
+{
+ "id": "T4-K4-sonnet56-04",
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "```python\ndef withdraw(conn, account_id: int, amount: int) -> bool:\n    with conn.transaction():\n        # При READ COMMITTED чтения после получения блокировки видят изменения предыдущего владельца\n        conn.execute(\"SET TRANSACTION ISOLATION LEVEL READ COMMITTED\")\n\n        account = get_account(conn, account_id)\n        if account is None:\n            return False\n\n        # Все списания одного клиента выполняются по очереди, блокировка снимается с концом транзакции\n        conn.execute(\"SELECT pg_advisory_xact_lock(%s)\", (account.client_id,))\n\n        accounts = {a.id: a for a in client_accounts(conn, account.client_id)}\n        account = accounts.get(account_id)\n        if account is None or sum(a.balance for a in accounts.values()) < amount:\n            return False\n\n        account.balance -= amount\n        save_account(conn, account)\n        return True\n```"
+}

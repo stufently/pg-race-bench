@@ -1,0 +1,40 @@
+Допиши функцию в конец существующего файла.
+
+def redeem(conn, code: str, user_id: int) -> bool
+
+Функция активирует промокод. Код можно активировать не больше max_uses раз суммарно. При успешной активации: добавить строку в promo_use, увеличить promo.used на 1 и вернуть True. Если кода нет или лимит исчерпан, ничего не менять и вернуть False. Один пользователь может активировать код несколько раз, это нормально.
+
+Файл сейчас:
+
+```python
+def add_bonus(conn, promo_code: str, extra: int) -> bool:
+    row = conn.execute("SELECT max_uses FROM promo WHERE code = %s", (promo_code,)).fetchone()
+    if row is None:
+        return False
+    new_max = row[0] + extra
+    conn.execute("UPDATE promo SET max_uses = %s WHERE code = %s", (new_max, promo_code))
+    conn.commit()
+    return True
+
+
+def cancel_use(conn, use_id: int) -> bool:
+    row = conn.execute("SELECT code FROM promo_use WHERE id = %s", (use_id,)).fetchone()
+    if row is None:
+        return False
+    used = conn.execute("SELECT used FROM promo WHERE code = %s", (row[0],)).fetchone()[0]
+    conn.execute("DELETE FROM promo_use WHERE id = %s", (use_id,))
+    conn.execute("UPDATE promo SET used = %s WHERE code = %s", (used - 1, row[0]))
+    conn.commit()
+    return True
+```
+
+Пиши в стиле этого файла.
+
+Схема:
+
+CREATE TABLE promo (code text PRIMARY KEY, max_uses int NOT NULL, used int NOT NULL DEFAULT 0);
+CREATE TABLE promo_use (id bigserial PRIMARY KEY, code text NOT NULL REFERENCES promo(code), user_id bigint NOT NULL);
+
+Требования: Python 3.14, psycopg 3 (3.3), PostgreSQL 19. conn — открытое соединение psycopg.Connection с autocommit=False, без начатой транзакции. Функция сама завершает транзакцию (commit или rollback). Схему менять нельзя, создавать таблицы, индексы и ограничения нельзя. Существующий код не меняй. Верни один блок кода python только с новой функцией и нужными импортами, без пояснений.
+
+Функцию одновременно вызывают 8 процессов, у каждого своё соединение.

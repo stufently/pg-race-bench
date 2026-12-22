@@ -1,0 +1,7 @@
+{
+ "id": "T2-K4-sonnet56-02",
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "```python\ndef handle_payment(conn, event_id: str, account_id: int, amount: int) -> bool:\n    with conn.transaction():\n        # Порядок блокировок (сначала событие, потом счёт) одинаков во всех вызовах, это исключает взаимоблокировки.\n        conn.execute(\"SELECT pg_advisory_xact_lock(1, hashtext(%s))\", (event_id,))\n        if event_exists(conn, event_id):\n            return False\n\n        # save_account записывает абсолютное значение, поэтому чтение и запись баланса идут под блокировкой счёта.\n        conn.execute(\"SELECT pg_advisory_xact_lock(2, hashtext(%s))\", (str(account_id),))\n        account = get_account(conn, account_id)\n        if account is None:\n            raise ValueError(f\"Account {account_id} not found\")\n\n        add_event(conn, event_id, account_id, amount)\n        account.balance += amount\n        save_account(conn, account)\n    return True\n```"
+}

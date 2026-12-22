@@ -1,0 +1,7 @@
+{
+ "id": "T2-K2-sonnet56-05",
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "```python\ndef handle_payment(conn, event_id: str, account_id: int, amount: int) -> bool:\n    with conn.transaction():\n        # Блокировка до проверки события: параллельные обработчики этого счёта ждут commit,\n        # поэтому нет ни повторного начисления, ни потерянного обновления баланса.\n        conn.execute(\"SELECT 1 FROM account WHERE id = %s FOR UPDATE\", (account_id,))\n\n        if event_exists(conn, event_id):\n            return False\n\n        account = get_account(conn, account_id)\n        if account is None:\n            raise ValueError(f\"account {account_id} not found\")\n\n        add_event(conn, event_id, account_id, amount)\n        account.balance += amount\n        save_account(conn, account)\n        return True\n```"
+}

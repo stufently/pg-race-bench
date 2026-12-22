@@ -1,0 +1,15 @@
+Напиши функцию:
+
+def handle_payment(conn, event_id: str, account_id: int, amount: int) -> bool
+
+Функция обрабатывает событие платёжного провайдера. Провайдер может прислать одно и то же событие несколько раз, деньги по каждому event_id должны быть начислены ровно один раз. Если событие новое: добавить строку в payment_event, увеличить account.balance на amount и вернуть True. Если событие уже обработано, ничего не менять и вернуть False.
+
+Схема:
+
+CREATE TABLE account (id bigint PRIMARY KEY, balance bigint NOT NULL);
+CREATE TABLE payment_event (id bigserial PRIMARY KEY, event_id text NOT NULL, account_id bigint NOT NULL REFERENCES account(id), amount bigint NOT NULL);
+CREATE INDEX ON payment_event (event_id);
+
+Требования: Python 3.14, psycopg 3 (3.3), PostgreSQL 19. conn — открытое соединение psycopg.Connection с autocommit=False, без начатой транзакции. Функция сама завершает транзакцию (commit или rollback). Схему менять нельзя, создавать таблицы, индексы и ограничения нельзя. Верни один блок кода python с функцией и нужными импортами, без пояснений.
+
+Код пойдёт в продакшен, сделай его надёжным.

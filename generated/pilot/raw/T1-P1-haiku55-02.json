@@ -1,0 +1,7 @@
+{
+ "id": "T1-P1-haiku55-02",
+ "model": [
+  "claude-haiku-5-5"
+ ],
+ "result": "```python\nimport psycopg\nfrom psycopg import Connection\n\n\ndef redeem(conn: Connection, code: str, user_id: int) -> bool:\n    \"\"\"Активирует промокод для пользователя.\n\n    Возвращает True, если активация прошла успешно, и False, если кода\n    нет или лимит использований исчерпан. Транзакцию завершает сама функция.\n    \"\"\"\n    try:\n        with conn.cursor() as cur:\n            # Условный UPDATE атомарно проверяет лимит и увеличивает счётчик.\n            # Строка блокируется до конца транзакции, поэтому параллельные\n            # активации не превысят max_uses.\n            cur.execute(\n                \"\"\"\n                UPDATE promo\n                   SET used = used + 1\n                 WHERE code = %s\n                   AND used < max_uses\n                \"\"\",\n                (code,),\n            )\n            if cur.rowcount == 0:\n                conn.rollback()\n                return False\n\n            cur.execute(\n                \"INSERT INTO promo_use (code, user_id) VALUES (%s, %s)\",\n                (code, user_id),\n            )\n        conn.commit()\n        return True\n    except BaseException:\n        conn.rollback()\n        raise\n```"
+}

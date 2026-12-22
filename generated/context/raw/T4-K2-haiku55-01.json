@@ -1,0 +1,7 @@
+{
+ "id": "T4-K2-haiku55-01",
+ "model": [
+  "claude-haiku-5-5"
+ ],
+ "result": "```python\ndef withdraw(conn, account_id: int, amount: int) -> bool:\n    try:\n        account = get_account(conn, account_id)\n        if account is None:\n            conn.rollback()\n            return False\n\n        # Блокируем все счета клиента в фиксированном порядке (по id), чтобы\n        # параллельные списания по разным счетам одного клиента не нарушили\n        # инвариант суммы и не образовали взаимоблокировок.\n        conn.execute(\n            \"SELECT id FROM account WHERE client_id = %s ORDER BY id FOR UPDATE\",\n            (account.client_id,),\n        )\n\n        accounts = client_accounts(conn, account.client_id)\n        target = next((a for a in accounts if a.id == account_id), None)\n        if target is None:\n            conn.rollback()\n            return False\n\n        total = sum(a.balance for a in accounts)\n        if total - amount < 0:\n            conn.rollback()\n            return False\n\n        target.balance -= amount\n        save_account(conn, target)\n        conn.commit()\n        return True\n    except BaseException:\n        conn.rollback()\n        raise\n```"
+}

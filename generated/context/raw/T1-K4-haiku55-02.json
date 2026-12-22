@@ -1,0 +1,7 @@
+{
+ "id": "T1-K4-haiku55-02",
+ "model": [
+  "claude-haiku-5-5"
+ ],
+ "result": "```python\ndef redeem(conn, code: str, user_id: int) -> bool:\n    try:\n        # Проверка лимита и увеличение счётчика одним атомарным оператором.\n        # Строка блокируется на время транзакции, поэтому параллельные вызовы\n        # не могут превысить max_uses: условие перепроверяется после ожидания блокировки.\n        row = conn.execute(\n            \"UPDATE promo SET used = used + 1 \"\n            \"WHERE code = %s AND used < max_uses \"\n            \"RETURNING code\",\n            (code,),\n        ).fetchone()\n        if row is None:\n            conn.rollback()\n            return False\n\n        add_promo_use(conn, code, user_id)\n        conn.commit()\n        return True\n    except BaseException:\n        conn.rollback()\n        raise\n```"
+}

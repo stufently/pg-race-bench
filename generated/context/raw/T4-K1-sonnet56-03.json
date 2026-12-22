@@ -1,0 +1,7 @@
+{
+ "id": "T4-K1-sonnet56-03",
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "```python\ndef withdraw(conn, account_id: int, amount: int) -> bool:\n    with conn.transaction():\n        # Блокируем все счета клиента: иначе параллельные списания с разных счетов вместе уведут сумму в минус.\n        # ORDER BY задаёт единый порядок блокировок и защищает от взаимоблокировки между вызовами withdraw.\n        # Внимание: deposit читает баланс без FOR UPDATE и при параллельном вызове может затереть это списание.\n        # Отсюда это не исправить: в deposit нужен UPDATE ... SET balance = balance + %s.\n        rows = conn.execute(\n            \"SELECT id, balance FROM account\"\n            \" WHERE client_id = (SELECT client_id FROM account WHERE id = %s)\"\n            \" ORDER BY id FOR UPDATE\",\n            (account_id,),\n        ).fetchall()\n        balances = dict(rows)\n        if account_id not in balances or sum(balances.values()) - amount < 0:\n            return False\n        conn.execute(\"UPDATE account SET balance = %s WHERE id = %s\", (balances[account_id] - amount, account_id))\n        return True\n```"
+}

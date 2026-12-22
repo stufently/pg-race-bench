@@ -1,0 +1,7 @@
+{
+ "id": "T2-K4-haiku55-05",
+ "model": [
+  "claude-haiku-5-5"
+ ],
+ "result": "```python\ndef handle_payment(conn, event_id: str, account_id: int, amount: int) -> bool:\n    try:\n        # Сериализуем обработку одного event_id между процессами.\n        # Блокировка снимается при commit или rollback.\n        conn.execute(\"SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))\", (event_id,))\n\n        if event_exists(conn, event_id):\n            conn.rollback()\n            return False\n\n        # Блокируем строку счёта, чтобы параллельные события по тому же счёту\n        # не перезаписали друг другу balance.\n        conn.execute(\"SELECT 1 FROM account WHERE id = %s FOR UPDATE\", (account_id,))\n\n        account = get_account(conn, account_id)\n        if account is None:\n            raise ValueError(f\"account {account_id} not found\")\n\n        add_event(conn, event_id, account_id, amount)\n        account.balance += amount\n        save_account(conn, account)\n\n        conn.commit()\n        return True\n    except BaseException:\n        conn.rollback()\n        raise\n```"
+}

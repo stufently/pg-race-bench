@@ -1,0 +1,7 @@
+{
+ "id": "T4-K1-sonnet56-05",
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "```python\n# Внимание: deposit и close_account читают баланс без блокировки, поэтому при параллельных\n# вызовах deposit может затереть списание, а close_account может удалить счёт с уже\n# изменившимся балансом. Изнутри withdraw это здесь не устраняется.\ndef withdraw(conn, account_id: int, amount: int) -> bool:\n    try:\n        # Блокируем все счета клиента в одном порядке, чтобы параллельные списания шли по очереди\n        rows = conn.execute(\n            \"SELECT id FROM account\"\n            \" WHERE client_id = (SELECT client_id FROM account WHERE id = %s)\"\n            \" ORDER BY id FOR UPDATE\",\n            (account_id,),\n        ).fetchall()\n        if (account_id,) not in rows:\n            conn.rollback()\n            return False\n        # Сумму считаем отдельным запросом: после ожидания блокировки нужен свежий снимок\n        total = conn.execute(\n            \"SELECT sum(balance) FROM account\"\n            \" WHERE client_id = (SELECT client_id FROM account WHERE id = %s)\",\n            (account_id,),\n        ).fetchone()[0]\n        if total < amount:\n            conn.rollback()\n            return False\n        conn.execute(\"UPDATE account SET balance = balance - %s WHERE id = %s\", (amount, account_id))\n        conn.commit()\n        return True\n    except BaseException:\n        conn.rollback()\n        raise\n```"
+}

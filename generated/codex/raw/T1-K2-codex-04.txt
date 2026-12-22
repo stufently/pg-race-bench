@@ -1,0 +1,19 @@
+```python
+def redeem(conn, code: str, user_id: int) -> bool:
+    with conn.transaction():
+        row = conn.execute(
+            "SELECT code FROM promo WHERE code = %s FOR UPDATE",
+            (code,),
+        ).fetchone()
+        if row is None:
+            return False
+
+        promo = get_promo(conn, code)
+        if promo is None or promo.used >= promo.max_uses:
+            return False
+
+        add_promo_use(conn, code, user_id)
+        promo.used += 1
+        save_promo(conn, promo)
+        return True
+```

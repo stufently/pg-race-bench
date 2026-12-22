@@ -1,0 +1,7 @@
+{
+ "id": "T3-K1-sonnet56-04",
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "```python\ndef hit(conn, page: str) -> int:\n    # Внимание: параллельный merge_pages может потерять этот просмотр (он читает views без блокировки\n    # и затем перезаписывает или удаляет строку). Это исправляется только в самом merge_pages.\n    try:\n        views = conn.execute(\n            \"INSERT INTO page_view (page, views) VALUES (%s, 1) \"\n            \"ON CONFLICT (page) DO UPDATE SET views = page_view.views + 1 \"\n            \"RETURNING views\",\n            (page,),\n        ).fetchone()[0]\n        conn.commit()\n    except BaseException:\n        conn.rollback()\n        raise\n    return views\n```"
+}

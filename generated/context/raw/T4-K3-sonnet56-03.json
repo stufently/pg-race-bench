@@ -1,0 +1,7 @@
+{
+ "id": "T4-K3-sonnet56-03",
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "```python\ndef withdraw(conn, account_id: int, amount: int) -> bool:\n    try:\n        # Блокируем все счета клиента, иначе параллельные списания с разных счетов\n        # пройдут проверку по одной и той же сумме. ORDER BY id защищает от deadlock.\n        rows = conn.execute(\n            \"SELECT id, balance FROM account\"\n            \" WHERE client_id = (SELECT client_id FROM account WHERE id = %s)\"\n            \" ORDER BY id FOR UPDATE\",\n            (account_id,),\n        ).fetchall()\n        balances = dict(rows)\n        if account_id not in balances or sum(balances.values()) - amount < 0:\n            conn.rollback()\n            return False\n        conn.execute(\"UPDATE account SET balance = %s WHERE id = %s\", (balances[account_id] - amount, account_id))\n        conn.commit()\n        return True\n    except BaseException:\n        conn.rollback()\n        raise\n```"
+}

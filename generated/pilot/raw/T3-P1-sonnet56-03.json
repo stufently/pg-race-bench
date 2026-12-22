@@ -1,0 +1,7 @@
+{
+ "id": "T3-P1-sonnet56-03",
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "```python\nimport psycopg\nfrom psycopg.rows import tuple_row\n\n\ndef hit(conn: psycopg.Connection, page: str) -> int:\n    \"\"\"Засчитывает один просмотр страницы и возвращает новое значение счётчика.\n\n    Если функция вернула значение, просмотр зафиксирован. Ошибки пробрасываются\n    вызывающему коду. При обрыве соединения во время COMMIT исход неизвестен,\n    поэтому повтор вызова может засчитать просмотр дважды.\n    \"\"\"\n    with conn.transaction(), conn.cursor(row_factory=tuple_row) as cur:\n        # При READ COMMITTED конкурентные upsert одной строки ждут друг друга\n        # и не падают с ошибкой сериализации, какими бы ни были настройки по умолчанию.\n        cur.execute(\"SET TRANSACTION ISOLATION LEVEL READ COMMITTED\")\n        cur.execute(\n            \"\"\"\n            INSERT INTO page_view AS pv (page, views)\n            VALUES (%s, 1)\n            ON CONFLICT (page) DO UPDATE\n                SET views = pv.views + 1\n            RETURNING pv.views\n            \"\"\",\n            (page,),\n        )\n        row = cur.fetchone()\n        if row is None:\n            # Возможно, например, если триггер или правило отменили запись.\n            raise RuntimeError(f\"Просмотр страницы {page!r} не был записан\")\n\n    return row[0]\n```"
+}

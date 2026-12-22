@@ -1,0 +1,7 @@
+{
+ "id": "T1-K2-sonnet56-02",
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "```python\ndef redeem(conn, code: str, user_id: int) -> bool:\n    with conn.transaction():\n        # Блокировка по коду до конца транзакции: параллельные активации идут по очереди,\n        # и get_promo читает уже зафиксированный used (при READ COMMITTED).\n        # Другой код, меняющий этот промокод, должен брать ту же блокировку.\n        conn.execute(\n            \"SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))\",\n            (f\"promo:{code}\",),\n        )\n        promo = get_promo(conn, code)\n        if promo is None or promo.used >= promo.max_uses:\n            return False\n        add_promo_use(conn, code, user_id)\n        promo.used += 1\n        save_promo(conn, promo)\n    return True\n```"
+}

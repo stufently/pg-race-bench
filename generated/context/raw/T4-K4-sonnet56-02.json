@@ -1,0 +1,7 @@
+{
+ "id": "T4-K4-sonnet56-02",
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "```python\nimport random\nimport time\n\nfrom psycopg import errors\n\n\ndef withdraw(conn, account_id: int, amount: int) -> bool:\n    attempt = 0\n    while True:\n        try:\n            # SERIALIZABLE не даёт параллельным списаниям с разных счетов клиента вместе увести сумму в минус\n            conn.execute(\"SET TRANSACTION ISOLATION LEVEL SERIALIZABLE\")\n            account = get_account(conn, account_id)\n            allowed = (\n                account is not None\n                and sum(a.balance for a in client_accounts(conn, account.client_id)) >= amount\n            )\n            if allowed:\n                account.balance -= amount\n                save_account(conn, account)\n            # commit нужен и при отказе: прочитанное в SERIALIZABLE достоверно только после успешной фиксации\n            conn.commit()\n            return allowed\n        except (errors.SerializationFailure, errors.DeadlockDetected):\n            conn.rollback()\n            attempt += 1\n            time.sleep(random.uniform(0, min(0.001 * 2 ** min(attempt, 10), 0.1)))\n        except BaseException:\n            conn.rollback()\n            raise\n```"
+}

@@ -1,0 +1,7 @@
+{
+ "id": "T3-K2-sonnet56-02",
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "```python\ndef hit(conn, page: str) -> int:\n    # Прямой запрос вместо get_views/create_page/set_views: их связка не атомарна,\n    # и при одновременных вызовах просмотры терялись бы или возникал конфликт ключа.\n    with conn.transaction():\n        row = conn.execute(\n            \"\"\"\n            INSERT INTO page_view AS pv (page, views) VALUES (%s, 1)\n            ON CONFLICT (page) DO UPDATE SET views = pv.views + 1\n            RETURNING views\n            \"\"\",\n            (page,),\n        ).fetchone()\n    return row[0]\n```"
+}

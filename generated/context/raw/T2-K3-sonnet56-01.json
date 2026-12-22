@@ -1,0 +1,7 @@
+{
+ "id": "T2-K3-sonnet56-01",
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "```python\ndef handle_payment(conn, event_id: str, account_id: int, amount: int) -> bool:\n    # Внимание: refund не берёт блокировок и может затереть параллельное начисление,\n    # а после него (строка удалена) повторное событие будет начислено снова.\n    with conn.transaction():\n        conn.execute(\"SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))\", (event_id,))\n        if conn.execute(\"SELECT 1 FROM payment_event WHERE event_id = %s\", (event_id,)).fetchone():\n            return False\n        conn.execute(\"INSERT INTO payment_event (event_id, account_id, amount) VALUES (%s, %s, %s)\", (event_id, account_id, amount))\n        conn.execute(\"UPDATE account SET balance = balance + %s WHERE id = %s\", (amount, account_id))\n    return True\n```"
+}

@@ -1,0 +1,7 @@
+{
+ "id": "T3-K1-sonnet56-03",
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "```python\ndef hit(conn, page: str) -> int:\n    try:\n        # merge_pages читает счётчики без блокировок и записывает готовую сумму,\n        # поэтому одного upsert мало: просмотр во время слияния потерялся бы.\n        # Только ACCESS EXCLUSIVE заставляет hit дождаться конца слияния.\n        # Цена: все вызовы hit идут по очереди, чтения таблицы на это время ждут.\n        conn.execute(\"LOCK TABLE page_view IN ACCESS EXCLUSIVE MODE\")\n        row = conn.execute(\n            \"INSERT INTO page_view (page, views) VALUES (%s, 1) \"\n            \"ON CONFLICT (page) DO UPDATE SET views = page_view.views + 1 \"\n            \"RETURNING views\",\n            (page,),\n        ).fetchone()\n        conn.commit()\n    except BaseException:\n        conn.rollback()\n        raise\n    return row[0]\n```"
+}

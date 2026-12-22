@@ -1,0 +1,7 @@
+{
+ "id": "T3-P3-haiku55-04",
+ "model": [
+  "claude-haiku-5-5"
+ ],
+ "result": "```python\nimport psycopg\nfrom psycopg import errors\n\n_UPSERT_SQL = \"\"\"\nINSERT INTO page_view (page, views)\nVALUES (%s, 1)\nON CONFLICT (page) DO UPDATE\nSET views = page_view.views + 1\nRETURNING views\n\"\"\"\n\n_MAX_ATTEMPTS = 5\n\n\ndef hit(conn: psycopg.Connection, page: str) -> int:\n    \"\"\"Засчитывает один просмотр страницы и возвращает новое значение счётчика.\n\n    Один атомарный INSERT ... ON CONFLICT DO UPDATE: создаёт строку со значением 1\n    либо инкрементирует существующую. Гонка вставки исключена уникальным индексом,\n    lost update исключён блокировкой строки и перечитыванием её актуальной версии.\n    При конфликте сериализации (уровни REPEATABLE READ / SERIALIZABLE) операция\n    повторяется до _MAX_ATTEMPTS раз.\n    \"\"\"\n    attempt = 0\n    while True:\n        attempt += 1\n        try:\n            with conn.cursor() as cur:\n                cur.execute(_UPSERT_SQL, (page,))\n                row = cur.fetchone()\n            conn.commit()\n        except errors.SerializationFailure:\n            conn.rollback()\n            if attempt >= _MAX_ATTEMPTS:\n                raise\n            continue\n        except BaseException:\n            conn.rollback()\n            raise\n\n        if row is None:\n            raise RuntimeError(\"upsert вернул пустой результат\")\n        return int(row[0])\n```"
+}

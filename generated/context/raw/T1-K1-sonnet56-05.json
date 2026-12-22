@@ -1,0 +1,7 @@
+{
+ "id": "T1-K1-sonnet56-05",
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "```python\ndef redeem(conn, code: str, user_id: int) -> bool:\n    try:\n        row = conn.execute(\"SELECT max_uses FROM promo WHERE code = %s FOR UPDATE\", (code,)).fetchone()\n        if row is None:\n            conn.rollback()\n            return False\n        # считаем по promo_use: promo.used может разойтись с ним при параллельном cancel_use\n        uses = conn.execute(\"SELECT count(*) FROM promo_use WHERE code = %s\", (code,)).fetchone()[0]\n        if uses >= row[0]:\n            conn.rollback()\n            return False\n        conn.execute(\"INSERT INTO promo_use (code, user_id) VALUES (%s, %s)\", (code, user_id))\n        conn.execute(\"UPDATE promo SET used = used + 1 WHERE code = %s\", (code,))\n        conn.commit()\n        return True\n    except BaseException:\n        conn.rollback()\n        raise\n```"
+}

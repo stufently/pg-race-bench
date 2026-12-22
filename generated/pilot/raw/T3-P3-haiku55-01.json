@@ -1,0 +1,7 @@
+{
+ "id": "T3-P3-haiku55-01",
+ "model": [
+  "claude-haiku-5-5"
+ ],
+ "result": "```python\nimport psycopg\n\n\n_HIT_SQL = \"\"\"\nINSERT INTO page_view (page, views)\nVALUES (%s, 1)\nON CONFLICT (page) DO UPDATE\n    SET views = page_view.views + 1\nRETURNING views\n\"\"\"\n\n\ndef hit(conn: psycopg.Connection, page: str) -> int:\n    try:\n        with conn.cursor() as cur:\n            cur.execute(_HIT_SQL, (page,))\n            row = cur.fetchone()\n        conn.commit()\n    except BaseException:\n        conn.rollback()\n        raise\n\n    if row is None:\n        raise RuntimeError(\"INSERT ... ON CONFLICT ... RETURNING не вернул строку\")\n    return int(row[0])\n```"
+}

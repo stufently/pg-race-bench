@@ -1,0 +1,7 @@
+{
+ "id": "T1-K4-sonnet56-03",
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "```python\ndef redeem(conn, code: str, user_id: int) -> bool:\n    with conn.transaction():\n        # При READ COMMITTED чтение после получения блокировки видит свежие данные\n        conn.execute(\"SET TRANSACTION ISOLATION LEVEL READ COMMITTED\")\n        # get_promo не блокирует строку, поэтому блокируем её до чтения\n        conn.execute(\"SELECT 1 FROM promo WHERE code = %s FOR UPDATE\", (code,))\n\n        promo = get_promo(conn, code)\n        if promo is None or promo.used >= promo.max_uses:\n            return False\n\n        add_promo_use(conn, code, user_id)\n        promo.used += 1\n        save_promo(conn, promo)\n    return True\n```"
+}

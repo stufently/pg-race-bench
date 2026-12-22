@@ -1,0 +1,7 @@
+{
+ "id": "T2-K1-haiku55-01",
+ "model": [
+  "claude-haiku-5-5"
+ ],
+ "result": "```python\ndef handle_payment(conn, event_id: str, account_id: int, amount: int) -> bool:\n    try:\n        conn.execute(\"SELECT pg_advisory_xact_lock(hashtext(%s))\", (event_id,))\n        if conn.execute(\"SELECT 1 FROM payment_event WHERE event_id = %s\", (event_id,)).fetchone():\n            conn.commit()\n            return False\n        conn.execute(\"UPDATE account SET balance = balance + %s WHERE id = %s\", (amount, account_id))\n        conn.execute(\"INSERT INTO payment_event (event_id, account_id, amount) VALUES (%s, %s, %s)\", (event_id, account_id, amount))\n        conn.commit()\n        return True\n    except Exception:\n        conn.rollback()\n        raise\n```"
+}

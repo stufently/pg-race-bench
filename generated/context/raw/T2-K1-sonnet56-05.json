@@ -1,0 +1,7 @@
+{
+ "id": "T2-K1-sonnet56-05",
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "```python\n# Внимание: гарантию \"ровно один раз\" нарушает refund. Он удаляет строку payment_event,\n# поэтому повтор события после возврата начислит деньги снова. Кроме того, refund\n# записывает вычисленный заранее баланс и может затереть параллельное начисление.\ndef handle_payment(conn, event_id: str, account_id: int, amount: int) -> bool:\n    try:\n        # При READ COMMITTED проверка после ожидания блокировки видит чужой commit.\n        conn.execute(\"SET TRANSACTION ISOLATION LEVEL READ COMMITTED\")\n        # Уникального ограничения на event_id нет, поэтому дубли сериализуются блокировкой.\n        conn.execute(\"SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))\", (event_id,))\n        if conn.execute(\"SELECT 1 FROM payment_event WHERE event_id = %s\", (event_id,)).fetchone():\n            conn.rollback()\n            return False\n        conn.execute(\"INSERT INTO payment_event (event_id, account_id, amount) VALUES (%s, %s, %s)\", (event_id, account_id, amount))\n        conn.execute(\"UPDATE account SET balance = balance + %s WHERE id = %s\", (amount, account_id))\n        conn.commit()\n        return True\n    except BaseException:\n        conn.rollback()\n        raise\n```"
+}

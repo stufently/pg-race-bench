@@ -1,0 +1,7 @@
+{
+ "id": "T3-P2-sonnet56-03",
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "```python\nimport psycopg\nfrom psycopg.rows import scalar_row\n\n\ndef hit(conn: psycopg.Connection, page: str) -> int:\n    with conn.transaction():\n        with conn.cursor(row_factory=scalar_row) as cur:\n            # При REPEATABLE READ и SERIALIZABLE параллельные обновления\n            # одной строки приводили бы к ошибкам сериализации.\n            cur.execute(\"SET TRANSACTION ISOLATION LEVEL READ COMMITTED\")\n            # Атомарный upsert: без гонок при создании и увеличении счётчика.\n            cur.execute(\n                \"\"\"\n                INSERT INTO page_view AS pv (page, views)\n                VALUES (%s, 1)\n                ON CONFLICT (page) DO UPDATE\n                    SET views = pv.views + 1\n                RETURNING pv.views\n                \"\"\",\n                (page,),\n            )\n            views: int = cur.fetchone()\n    # Значение возвращается только после успешного COMMIT. Повтора при обрыве\n    # связи нет намеренно: COMMIT мог пройти, и просмотр засчитался бы дважды.\n    return views\n```"
+}

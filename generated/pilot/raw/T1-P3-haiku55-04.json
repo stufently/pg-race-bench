@@ -1,0 +1,7 @@
+{
+ "id": "T1-P3-haiku55-04",
+ "model": [
+  "claude-haiku-5-5"
+ ],
+ "result": "```python\nimport psycopg\n\n\ndef redeem(conn: psycopg.Connection, code: str, user_id: int) -> bool:\n    try:\n        with conn.cursor() as cur:\n            # Одна атомарная инструкция: UPDATE берёт блокировку строки promo,\n            # а условие used < max_uses перепроверяется на актуальной версии строки\n            # после ожидания конкурирующей транзакции. Это исключает lost update.\n            cur.execute(\n                \"\"\"\n                WITH upd AS (\n                    UPDATE promo\n                       SET used = used + 1\n                     WHERE code = %s\n                       AND used < max_uses\n                    RETURNING code\n                )\n                INSERT INTO promo_use (code, user_id)\n                SELECT upd.code, %s\n                  FROM upd\n                RETURNING id\n                \"\"\",\n                (code, user_id),\n            )\n            row = cur.fetchone()\n\n        if row is None:\n            # Кода нет или лимит исчерпан: ничего не изменилось\n            conn.rollback()\n            return False\n\n        conn.commit()\n        return True\n    except BaseException:\n        conn.rollback()\n        raise\n```"
+}

@@ -1,0 +1,7 @@
+{
+ "id": "T1-P2-sonnet56-01",
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "```python\nimport psycopg\n\n\ndef redeem(conn: psycopg.Connection, code: str, user_id: int) -> bool:\n    with conn.transaction():\n        # При READ COMMITTED конкурентный UPDATE ждёт блокировку строки\n        # и заново проверяет used < max_uses, поэтому лимит не превышается.\n        conn.execute(\"SET TRANSACTION ISOLATION LEVEL READ COMMITTED\")\n\n        cur = conn.execute(\n            \"\"\"\n            WITH claimed AS (\n                UPDATE promo\n                   SET used = used + 1\n                 WHERE code = %s\n                   AND used < max_uses\n             RETURNING code\n            )\n            INSERT INTO promo_use (code, user_id)\n            SELECT code, %s\n              FROM claimed\n            \"\"\",\n            (code, user_id),\n        )\n        redeemed = cur.rowcount == 1\n\n    return redeemed\n```"
+}

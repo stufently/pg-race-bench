@@ -1,0 +1,7 @@
+{
+ "id": "T1-K2-haiku55-02",
+ "model": [
+  "claude-haiku-5-5"
+ ],
+ "result": "```python\ndef redeem(conn, code: str, user_id: int) -> bool:\n    try:\n        conn.execute(\"SELECT 1 FROM promo WHERE code = %s FOR UPDATE\", (code,))\n        promo = get_promo(conn, code)\n        if promo is None or promo.used >= promo.max_uses:\n            conn.rollback()\n            return False\n        add_promo_use(conn, code, user_id)\n        promo.used += 1\n        save_promo(conn, promo)\n        conn.commit()\n        return True\n    except BaseException:\n        conn.rollback()\n        raise\n```"
+}

@@ -1,0 +1,7 @@
+{
+ "id": "T4-K1-sonnet56-04",
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "```python\ndef withdraw(conn, account_id: int, amount: int) -> bool:\n    # Внимание: deposit читает баланс без блокировки и записывает абсолютное значение,\n    # поэтому при параллельном выполнении может затереть это списание.\n    with conn.transaction():\n        # Блокируем все счета клиента, чтобы параллельные списания с разных его счетов\n        # шли по очереди. ORDER BY задаёт единый порядок блокировок против дедлоков.\n        rows = conn.execute(\n            \"SELECT id, balance FROM account\"\n            \" WHERE client_id = (SELECT client_id FROM account WHERE id = %s)\"\n            \" ORDER BY id FOR UPDATE\",\n            (account_id,),\n        ).fetchall()\n        # Счёт могли удалить, пока мы ждали блокировку, поэтому ищем его среди заблокированных.\n        if all(row[0] != account_id for row in rows) or sum(row[1] for row in rows) < amount:\n            return False\n        conn.execute(\"UPDATE account SET balance = balance - %s WHERE id = %s\", (amount, account_id))\n    return True\n```"
+}

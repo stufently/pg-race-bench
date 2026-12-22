@@ -1,0 +1,7 @@
+{
+ "id": "T4-K3-haiku55-04",
+ "model": [
+  "claude-haiku-5-5"
+ ],
+ "result": "```python\ndef withdraw(conn, account_id: int, amount: int) -> bool:\n    try:\n        rows = conn.execute(\n            \"SELECT id, balance FROM account \"\n            \"WHERE client_id = (SELECT client_id FROM account WHERE id = %s) \"\n            \"ORDER BY id FOR UPDATE\",\n            (account_id,),\n        ).fetchall()\n        balances = dict(rows)\n        if account_id not in balances or sum(balances.values()) - amount < 0:\n            conn.rollback()\n            return False\n        conn.execute(\n            \"UPDATE account SET balance = %s WHERE id = %s\",\n            (balances[account_id] - amount, account_id),\n        )\n        conn.commit()\n        return True\n    except BaseException:\n        conn.rollback()\n        raise\n```"
+}

@@ -1,0 +1,7 @@
+{
+ "id": "T1-P3-sonnet56-03",
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "```python\nimport psycopg\n\n\ndef redeem(conn: psycopg.Connection, code: str, user_id: int) -> bool:\n    \"\"\"\n    Активирует промокод. Транзакция завершается внутри функции.\n\n    Возвращает False, если кода нет или лимит исчерпан.\n    Ошибки БД пробрасываются вызывающему после отката. Если соединение\n    оборвалось во время COMMIT, исход неизвестен, и слепой повтор может\n    активировать код второй раз.\n    \"\"\"\n    with conn.transaction():\n        # При REPEATABLE READ и SERIALIZABLE конкурентные вызовы получали бы\n        # SerializationFailure, поэтому уровень изоляции задаётся явно.\n        conn.execute(\"SET TRANSACTION ISOLATION LEVEL READ COMMITTED\")\n\n        # Проверка лимита и увеличение счётчика выполняются одним оператором.\n        # UPDATE блокирует строку, а конкуренты после её освобождения\n        # перепроверяют WHERE на новой версии, поэтому lost update невозможен.\n        cur = conn.execute(\n            \"\"\"\n            UPDATE promo\n               SET used = used + 1\n             WHERE code = %s\n               AND used < max_uses\n            \"\"\",\n            (code,),\n        )\n        if cur.rowcount != 1:\n            return False\n\n        conn.execute(\n            \"INSERT INTO promo_use (code, user_id) VALUES (%s, %s)\",\n            (code, user_id),\n        )\n\n    # Сюда попадаем только после успешного COMMIT.\n    return True\n```"
+}

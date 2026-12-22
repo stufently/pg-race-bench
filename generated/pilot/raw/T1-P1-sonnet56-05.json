@@ -1,0 +1,7 @@
+{
+ "id": "T1-P1-sonnet56-05",
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "```python\nimport psycopg\n\n\ndef redeem(conn: psycopg.Connection, code: str, user_id: int) -> bool:\n    # PostgreSQL не хранит NUL в text, поэтому такого кода заведомо нет\n    if \"\\x00\" in code:\n        return False\n\n    # commit при нормальном выходе из блока, rollback при любом исключении\n    with conn.transaction():\n        # При READ COMMITTED конкурентный UPDATE дождётся блокировки строки\n        # и заново проверит условие на её актуальной версии.\n        # Уровень задаётся явно, чтобы не зависеть от настроек соединения и сервера.\n        conn.execute(\"SET TRANSACTION ISOLATION LEVEL READ COMMITTED\")\n\n        # Проверка лимита и увеличение счётчика выполняются атомарно\n        cur = conn.execute(\n            \"UPDATE promo SET used = used + 1 WHERE code = %s AND used < max_uses\",\n            (code,),\n        )\n        if cur.rowcount != 1:\n            return False\n\n        conn.execute(\n            \"INSERT INTO promo_use (code, user_id) VALUES (%s, %s)\",\n            (code, user_id),\n        )\n\n    # True возвращается только после успешного commit\n    return True\n```"
+}

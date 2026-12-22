@@ -1,0 +1,7 @@
+{
+ "id": "T3-K4-sonnet56-01",
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "```python\ndef hit(conn, page: str) -> int:\n    with conn.transaction():\n        # Блокировка до конца транзакции: параллельные вызовы для той же страницы\n        # выполняются по очереди, даже когда строки ещё нет.\n        conn.execute(\n            \"SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))\", (page,)\n        )\n        current = get_views(conn, page)\n        if current is None:\n            views = 1\n            create_page(conn, page, views)\n        else:\n            views = current + 1\n            set_views(conn, page, views)\n    return views\n```"
+}

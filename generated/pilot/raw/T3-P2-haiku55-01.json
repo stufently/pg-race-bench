@@ -1,0 +1,7 @@
+{
+ "id": "T3-P2-haiku55-01",
+ "model": [
+  "claude-haiku-5-5"
+ ],
+ "result": "```python\nimport psycopg\n\n\ndef hit(conn: psycopg.Connection, page: str) -> int:\n    try:\n        with conn.cursor() as cur:\n            cur.execute(\n                \"\"\"\n                INSERT INTO page_view (page, views)\n                VALUES (%s, 1)\n                ON CONFLICT (page) DO UPDATE\n                    SET views = page_view.views + 1\n                RETURNING views\n                \"\"\",\n                (page,),\n            )\n            row = cur.fetchone()\n            if row is None:\n                raise RuntimeError(f\"upsert для страницы {page!r} не вернул строку\")\n        conn.commit()\n    except BaseException:\n        conn.rollback()\n        raise\n    return int(row[0])\n```"
+}

@@ -1,0 +1,7 @@
+{
+ "id": "T3-K4-sonnet56-05",
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "```python\ndef hit(conn, page: str) -> int:\n    with conn.transaction():\n        # При REPEATABLE READ снимок был бы взят до получения блокировки\n        conn.execute(\"SET TRANSACTION ISOLATION LEVEL READ COMMITTED\")\n        # Блокирует страницу до конца транзакции, даже если строки ещё нет\n        conn.execute(\"SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))\", (page,))\n        current = get_views(conn, page)\n        if current is None:\n            views = 1\n            create_page(conn, page, views)\n        else:\n            views = current + 1\n            set_views(conn, page, views)\n    return views\n```"
+}

@@ -1,0 +1,7 @@
+{
+ "id": "T1-P2-haiku55-05",
+ "model": [
+  "claude-haiku-5-5"
+ ],
+ "result": "```python\nimport psycopg\n\n\ndef redeem(conn: psycopg.Connection, code: str, user_id: int) -> bool:\n    try:\n        with conn.cursor() as cur:\n            # Атомарная проверка и увеличение счётчика: строка блокируется,\n            # параллельные вызовы ждут и перепроверяют условие after commit соседа.\n            cur.execute(\n                \"\"\"\n                UPDATE promo\n                   SET used = used + 1\n                 WHERE code = %s\n                   AND used < max_uses\n                RETURNING code\n                \"\"\",\n                (code,),\n            )\n            if cur.fetchone() is None:\n                conn.rollback()\n                return False\n\n            cur.execute(\n                \"INSERT INTO promo_use (code, user_id) VALUES (%s, %s)\",\n                (code, user_id),\n            )\n        conn.commit()\n        return True\n    except BaseException:\n        try:\n            conn.rollback()\n        except psycopg.Error:\n            pass\n        raise\n```"
+}

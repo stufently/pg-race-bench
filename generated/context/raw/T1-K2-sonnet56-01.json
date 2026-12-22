@@ -1,0 +1,7 @@
+{
+ "id": "T1-K2-sonnet56-01",
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "```python\ndef redeem(conn, code: str, user_id: int) -> bool:\n    with conn.transaction():\n        # Блокируем строку до конца транзакции, чтобы параллельные активации не превысили лимит.\n        # Прямой запрос нужен потому, что get_promo не берёт блокировку.\n        conn.execute(\"SELECT 1 FROM promo WHERE code = %s FOR NO KEY UPDATE\", (code,))\n\n        # Читаем отдельным запросом уже после получения блокировки.\n        promo = get_promo(conn, code)\n        if promo is None or promo.used >= promo.max_uses:\n            return False\n\n        add_promo_use(conn, code, user_id)\n        promo.used += 1\n        save_promo(conn, promo)\n    return True\n```"
+}

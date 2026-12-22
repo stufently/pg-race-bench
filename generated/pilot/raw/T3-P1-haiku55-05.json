@@ -1,0 +1,7 @@
+{
+ "id": "T3-P1-haiku55-05",
+ "model": [
+  "claude-haiku-5-5"
+ ],
+ "result": "```python\nimport psycopg\n\n\ndef hit(conn: psycopg.Connection, page: str) -> int:\n    \"\"\"Засчитывает один просмотр страницы и возвращает новое значение счётчика.\n\n    Строка создаётся со значением 1, если её нет, иначе счётчик увеличивается.\n    Операция атомарна, поэтому параллельные вызовы не теряют просмотры.\n    Транзакция завершается внутри функции: commit при успехе, rollback при ошибке.\n    \"\"\"\n    try:\n        with conn.cursor() as cur:\n            cur.execute(\n                \"\"\"\n                INSERT INTO page_view (page, views)\n                VALUES (%s, 1)\n                ON CONFLICT (page)\n                DO UPDATE SET views = page_view.views + 1\n                RETURNING views\n                \"\"\",\n                (page,),\n            )\n            row = cur.fetchone()\n\n        if row is None:\n            raise RuntimeError(\"INSERT ... RETURNING не вернул строку\")\n\n        views = int(row[0])\n        conn.commit()\n    except BaseException:\n        try:\n            conn.rollback()\n        except Exception:\n            # Исходное исключение важнее ошибки при откате.\n            pass\n        raise\n\n    return views\n```"
+}

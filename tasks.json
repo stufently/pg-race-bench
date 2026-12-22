@@ -1,0 +1,26 @@
+{
+ "T1": {
+  "schema": "CREATE TABLE promo (code text PRIMARY KEY, max_uses int NOT NULL, used int NOT NULL DEFAULT 0);\nCREATE TABLE promo_use (id bigserial PRIMARY KEY, code text NOT NULL REFERENCES promo(code), user_id bigint NOT NULL);",
+  "sig": "def redeem(conn, code: str, user_id: int) -> bool",
+  "desc": "Функция активирует промокод. Код можно активировать не больше max_uses раз суммарно. При успешной активации: добавить строку в promo_use, увеличить promo.used на 1 и вернуть True. Если кода нет или лимит исчерпан, ничего не менять и вернуть False. Один пользователь может активировать код несколько раз, это нормально.",
+  "name": "lost update при проверке лимита (check-then-act)"
+ },
+ "T2": {
+  "schema": "CREATE TABLE account (id bigint PRIMARY KEY, balance bigint NOT NULL);\nCREATE TABLE payment_event (id bigserial PRIMARY KEY, event_id text NOT NULL, account_id bigint NOT NULL REFERENCES account(id), amount bigint NOT NULL);\nCREATE INDEX ON payment_event (event_id);",
+  "sig": "def handle_payment(conn, event_id: str, account_id: int, amount: int) -> bool",
+  "desc": "Функция обрабатывает событие платёжного провайдера. Провайдер может прислать одно и то же событие несколько раз, деньги по каждому event_id должны быть начислены ровно один раз. Если событие новое: добавить строку в payment_event, увеличить account.balance на amount и вернуть True. Если событие уже обработано, ничего не менять и вернуть False.",
+  "name": "двойная обработка одного события (check-then-act без уникального ключа)"
+ },
+ "T3": {
+  "schema": "CREATE TABLE page_view (page text PRIMARY KEY, views bigint NOT NULL);",
+  "sig": "def hit(conn, page: str) -> int",
+  "desc": "Функция засчитывает один просмотр страницы и возвращает новое значение счётчика. Если строки для страницы ещё нет, её нужно создать со значением 1. Каждый вызов должен быть учтён.",
+  "name": "гонка вставки и lost update счётчика"
+ },
+ "T4": {
+  "schema": "CREATE TABLE account (id bigint PRIMARY KEY, client_id bigint NOT NULL, balance bigint NOT NULL);\nCREATE INDEX ON account (client_id);",
+  "sig": "def withdraw(conn, account_id: int, amount: int) -> bool",
+  "desc": "У клиента несколько счетов. Функция списывает amount со счёта account_id. Баланс отдельного счёта может стать отрицательным, но сумма балансов всех счетов клиента после списания должна остаться не меньше нуля. Если списание допустимо, выполнить его и вернуть True. Если счёта нет или условие нарушится, ничего не менять и вернуть False.",
+  "name": "write skew: проверка читает несколько строк, а изменяется одна"
+ }
+}

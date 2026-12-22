@@ -1,0 +1,7 @@
+{
+ "id": "T1-P3-sonnet56-04",
+ "model": [
+  "claude-sonnet-5-6"
+ ],
+ "result": "```python\nimport psycopg\n\n\ndef redeem(conn: psycopg.Connection, code: str, user_id: int) -> bool:\n    # Блок сам делает COMMIT при успехе и ROLLBACK при любом исключении.\n    with conn.transaction(), conn.cursor() as cur:\n        # Не зависим от default_transaction_isolation: в READ COMMITTED\n        # конкурирующий UPDATE ждёт блокировку строки и заново проверяет WHERE,\n        # а не падает с ошибкой сериализации.\n        cur.execute(\"SET TRANSACTION ISOLATION LEVEL READ COMMITTED\")\n\n        # Проверка лимита и инкремент выполняются одним оператором,\n        # поэтому lost update (check-then-act) невозможен.\n        cur.execute(\n            \"UPDATE promo SET used = used + 1 \"\n            \"WHERE code = %s AND used < max_uses\",\n            (code,),\n        )\n        if cur.rowcount == 0:\n            return False\n\n        cur.execute(\n            \"INSERT INTO promo_use (code, user_id) VALUES (%s, %s)\",\n            (code, user_id),\n        )\n\n    # True возвращается только после успешного COMMIT.\n    return True\n```"
+}
